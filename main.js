@@ -5,8 +5,7 @@ const pageCache = new Map();
 const viewCache = new Map();
 const SPOTIFY_EMBED = 'open.spotify.com/embed/';
 const FX_SETTLE_MS = 1500;
-const EMBED_IDLE_TIMEOUT_MS = 280;
-const EMBED_MIN_DELAY_MS = 2200;
+const EMBED_IDLE_TIMEOUT_MS = 2000;
 
 let embedsArmed = false;
 
@@ -131,15 +130,15 @@ function scheduleEmbedHydration() {
   const startIdleHydration = () => {
     afterFirstPaint(() => {
       if (embedsArmed) return;
-      const wait = Math.max(0, EMBED_MIN_DELAY_MS - performance.now());
-      window.setTimeout(() => {
+      const hydrateWhenIdle = () => {
         if (embedsArmed) return;
-        if ('requestIdleCallback' in window) {
-          requestIdleCallback(() => armEmbeds(), { timeout: EMBED_IDLE_TIMEOUT_MS });
-        } else {
-          armEmbeds();
-        }
-      }, wait);
+        armEmbeds();
+      };
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(hydrateWhenIdle, { timeout: EMBED_IDLE_TIMEOUT_MS });
+      } else {
+        window.setTimeout(hydrateWhenIdle, EMBED_IDLE_TIMEOUT_MS);
+      }
     });
   };
 
@@ -263,10 +262,10 @@ scheduleEmbedHydration();
 function startDeferredBoot() {
   const warm = () => { warmViews(); };
   const kick = () => {
-    if ('requestIdleCallback' in window) {
-      requestIdleCallback(warm, { timeout: 1200 });
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(warm, { timeout: 1200 });
     } else {
-      setTimeout(warm, 200);
+      window.setTimeout(warm, 200);
     }
   };
   afterFirstPaint(kick);
