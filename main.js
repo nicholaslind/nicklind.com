@@ -3,8 +3,8 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
 const PAGE_PATHS = ['/', '/projects.html', '/music.html', '/about.html'];
 const pageCache = new Map();
 const viewCache = new Map();
-const SPOTIFY_EMBED = 'open.spotify.com/embed/';
 const SPOTIFY_PRECONNECT = 'https://open.spotify.com';
+const SPOTIFY_ALLOW = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
 const FX_SETTLE_MS = 1500;
 
 let spotifyPreconnected = false;
@@ -38,38 +38,9 @@ function preconnectSpotify() {
   document.head.appendChild(link);
 }
 
-function facadeButton(embed) {
-  return embed?.querySelector('.player-facade-hit') || null;
-}
-
-function ensureFacadeButton(embed) {
-  let button = facadeButton(embed);
-  if (button) return button;
-  button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'player-facade-hit';
-  button.setAttribute('aria-label', 'Load Spotify player');
-  embed.appendChild(button);
-  return button;
-}
-
-function parkEmbeds(root) {
-  root.querySelectorAll('.music-embed').forEach((embed) => {
-    embed.classList.remove('is-ready', 'is-loading');
-    const button = ensureFacadeButton(embed);
-    button.hidden = false;
-    button.removeAttribute('aria-hidden');
-    button.tabIndex = 0;
-  });
-  root.querySelectorAll('iframe').forEach((frame) => {
-    const src = frame.getAttribute('src') || frame.getAttribute('data-src') || '';
-    if (!src.includes(SPOTIFY_EMBED)) return;
-    if (!frame.getAttribute('data-src')) frame.setAttribute('data-src', src);
-    if (frame.getAttribute('src')) frame.removeAttribute('src');
-    frame.classList.remove('is-ready');
-    frame.closest('.music-embed')?.classList.remove('is-ready', 'is-loading');
-    delete frame.dataset.embedReady;
-  });
+function visiblePlayer(root) {
+  const scope = root || document.querySelector('main:not([hidden])') || document;
+  return scope.querySelector('.music-embed');
 }
 
 function revealEmbed(frame) {
@@ -91,46 +62,39 @@ function revealEmbed(frame) {
   frame.addEventListener('load', onLoad, { once: true });
 }
 
-function hydrateEmbed(embed) {
-  if (!embed || embed.closest('main[hidden]')) return;
-  const frame = embed.querySelector('iframe[data-src]');
-  if (!frame) return;
-  const next = frame.getAttribute('data-src');
-  if (!next) return;
-  embed.classList.add('is-loading');
-  const button = facadeButton(embed);
-  if (button) {
-    button.hidden = true;
-    button.setAttribute('aria-hidden', 'true');
-    button.tabIndex = -1;
-  }
-  if (frame.getAttribute('src') === next) {
-    if (frame.dataset.embedReady === '1') revealEmbed(frame);
-    return;
-  }
-  revealEmbed(frame);
-  frame.setAttribute('src', next);
-}
+function stagePlayerLoad(embed) {
+  if (!embed || embed.dataset.embedStage) return;
+  if (embed.closest('main[hidden]')) return;
+  const src = embed.getAttribute('data-embed-src');
+  if (!src) return;
+  embed.dataset.embedStage = 'queued';
+  preconnectSpotify();
 
-function bindPlayerFacade(embed) {
-  if (!embed || embed.dataset.facadeBound === '1') return;
-  embed.dataset.facadeBound = '1';
-  const button = ensureFacadeButton(embed);
-  const warm = () => preconnectSpotify();
-  button.addEventListener('pointerenter', warm, { once: true });
-  button.addEventListener('focus', warm, { once: true });
-  embed.addEventListener('pointerenter', warm, { once: true });
-  button.addEventListener('click', (event) => {
-    event.preventDefault();
-    hydrateEmbed(embed);
+  requestAnimationFrame(() => {
+    const frame = document.createElement('iframe');
+    embed.dataset.embedStage = 'created';
+    requestAnimationFrame(() => {
+      frame.title = embed.getAttribute('data-embed-title') || 'Vibration, Vol. 1 on Spotify';
+      frame.width = '100%';
+      frame.height = embed.getAttribute('data-embed-height') || '352';
+      frame.frameBorder = '0';
+      frame.setAttribute('allowfullscreen', '');
+      frame.setAttribute('allow', SPOTIFY_ALLOW);
+      frame.setAttribute('loading', 'eager');
+      frame.setAttribute('src', src);
+      embed.dataset.embedStage = 'attributed';
+      requestAnimationFrame(() => {
+        embed.appendChild(frame);
+        revealEmbed(frame);
+        embed.dataset.embedStage = 'mounted';
+      });
+    });
   });
 }
 
-function bindPlayerFacades(root) {
-  root.querySelectorAll('.music-embed').forEach((embed) => {
-    ensureFacadeButton(embed);
-    bindPlayerFacade(embed);
-  });
+function scheduleVisiblePlayer(root) {
+  const embed = visiblePlayer(root);
+  if (embed) stagePlayerLoad(embed);
 }
 
 function afterFirstPaint(callback) {
@@ -138,29 +102,27 @@ function afterFirstPaint(callback) {
   const run = () => {
     if (started) return;
     started = true;
-    requestAnimationFrame(() => {
-      requestAnimationFrame(callback);
-    });
+    callback();
   };
   const painted = () => performance.getEntriesByType('paint').some((entry) => (
     entry.name === 'first-paint' || entry.name === 'first-contentful-paint'
   ));
   if (painted()) {
-    run();
+    requestAnimationFrame(run);
     return;
   }
   try {
     const observer = new PerformanceObserver(() => {
       if (!painted()) return;
       observer.disconnect();
-      run();
+      requestAnimationFrame(run);
     });
     observer.observe({ type: 'paint', buffered: true });
   } catch {
-    run();
+    requestAnimationFrame(run);
     return;
   }
-  setTimeout(run, 400);
+  setTimeout(() => requestAnimationFrame(run), 400);
 }
 
 function enableDecorativeFx() {
@@ -202,8 +164,6 @@ async function ensureView(path) {
   if (!sourceMain) throw new Error(`Missing main for ${path}`);
   const main = document.importNode(sourceMain, true);
   main.querySelectorAll('noscript').forEach((node) => node.remove());
-  parkEmbeds(main);
-  bindPlayerFacades(main);
   main.hidden = true;
   const footer = document.querySelector('.footer');
   if (footer) footer.before(main);
@@ -229,6 +189,7 @@ function showView(path, { push }) {
   document.title = view.title;
   setActiveTab(path);
   window.scrollTo(0, 0);
+  scheduleVisiblePlayer(view.main);
   if (push) history.pushState({ path }, '', fetchPath(path));
 }
 
@@ -270,10 +231,11 @@ window.addEventListener('popstate', () => {
   });
 });
 
-parkEmbeds(document);
-bindPlayerFacades(document);
 rememberCurrentView();
 scheduleDecorativeFx();
+afterFirstPaint(() => {
+  scheduleVisiblePlayer();
+});
 
 function startDeferredBoot() {
   const warm = () => { warmViews(); };
