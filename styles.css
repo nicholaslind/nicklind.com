@@ -391,6 +391,21 @@ html.fx-ready .avatar-ring {
   color-scheme: dark;
   line-height: 0;
   min-height: 352px;
+  cursor: pointer;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.music-embed:hover,
+.music-embed:focus-within {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.82);
+  box-shadow:
+    0 0 18px rgba(255, 255, 255, 0.42),
+    0 0 42px rgba(255, 255, 255, 0.2),
+    0 10px 28px rgba(0, 0, 0, 0.35);
+}
+.music-embed.is-ready,
+.music-embed.is-loading {
+  cursor: default;
 }
 .player-facade-wrap,
 .player-facade {
@@ -399,11 +414,39 @@ html.fx-ready .avatar-ring {
   width: 100%;
   height: 100%;
 }
+.player-facade-wrap {
+  contain: content;
+}
 .player-facade {
   display: block;
   object-fit: cover;
   object-position: top center;
   pointer-events: none;
+}
+.player-facade-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+.player-facade-hit:focus {
+  outline: none;
+}
+.player-facade-hit:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: -4px;
+}
+.player-facade-hit[hidden] {
+  display: none;
 }
 .music-embed iframe {
   position: relative;

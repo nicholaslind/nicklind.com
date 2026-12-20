@@ -4,10 +4,10 @@ const PAGE_PATHS = ['/', '/projects.html', '/music.html', '/about.html'];
 const pageCache = new Map();
 const viewCache = new Map();
 const SPOTIFY_EMBED = 'open.spotify.com/embed/';
+const SPOTIFY_PRECONNECT = 'https://open.spotify.com';
 const FX_SETTLE_MS = 1500;
-const EMBED_IDLE_TIMEOUT_MS = 2000;
 
-let embedsArmed = false;
+let spotifyPreconnected = false;
 
 function normalizePath(href) {
   try {
@@ -29,14 +29,45 @@ function currentPath() {
   return normalizePath(window.location.pathname) || '/';
 }
 
+function preconnectSpotify() {
+  if (spotifyPreconnected) return;
+  spotifyPreconnected = true;
+  const link = document.createElement('link');
+  link.rel = 'preconnect';
+  link.href = SPOTIFY_PRECONNECT;
+  document.head.appendChild(link);
+}
+
+function facadeButton(embed) {
+  return embed?.querySelector('.player-facade-hit') || null;
+}
+
+function ensureFacadeButton(embed) {
+  let button = facadeButton(embed);
+  if (button) return button;
+  button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'player-facade-hit';
+  button.setAttribute('aria-label', 'Load Spotify player');
+  embed.appendChild(button);
+  return button;
+}
+
 function parkEmbeds(root) {
+  root.querySelectorAll('.music-embed').forEach((embed) => {
+    embed.classList.remove('is-ready', 'is-loading');
+    const button = ensureFacadeButton(embed);
+    button.hidden = false;
+    button.removeAttribute('aria-hidden');
+    button.tabIndex = 0;
+  });
   root.querySelectorAll('iframe').forEach((frame) => {
     const src = frame.getAttribute('src') || frame.getAttribute('data-src') || '';
     if (!src.includes(SPOTIFY_EMBED)) return;
     if (!frame.getAttribute('data-src')) frame.setAttribute('data-src', src);
     if (frame.getAttribute('src')) frame.removeAttribute('src');
     frame.classList.remove('is-ready');
-    frame.closest('.music-embed')?.classList.remove('is-ready');
+    frame.closest('.music-embed')?.classList.remove('is-ready', 'is-loading');
     delete frame.dataset.embedReady;
   });
 }
@@ -60,32 +91,46 @@ function revealEmbed(frame) {
   frame.addEventListener('load', onLoad, { once: true });
 }
 
-function hydrateEmbeds(root) {
-  if (!root || !embedsArmed) return;
-  root.querySelectorAll('iframe[data-src]').forEach((frame) => {
-    if (frame.closest('main[hidden]')) return;
-    const next = frame.getAttribute('data-src');
-    if (!next) return;
-    if (frame.getAttribute('src') === next) {
-      if (frame.dataset.embedReady === '1') revealEmbed(frame);
-      return;
-    }
-    revealEmbed(frame);
-    frame.setAttribute('src', next);
+function hydrateEmbed(embed) {
+  if (!embed || embed.closest('main[hidden]')) return;
+  const frame = embed.querySelector('iframe[data-src]');
+  if (!frame) return;
+  const next = frame.getAttribute('data-src');
+  if (!next) return;
+  embed.classList.add('is-loading');
+  const button = facadeButton(embed);
+  if (button) {
+    button.hidden = true;
+    button.setAttribute('aria-hidden', 'true');
+    button.tabIndex = -1;
+  }
+  if (frame.getAttribute('src') === next) {
+    if (frame.dataset.embedReady === '1') revealEmbed(frame);
+    return;
+  }
+  revealEmbed(frame);
+  frame.setAttribute('src', next);
+}
+
+function bindPlayerFacade(embed) {
+  if (!embed || embed.dataset.facadeBound === '1') return;
+  embed.dataset.facadeBound = '1';
+  const button = ensureFacadeButton(embed);
+  const warm = () => preconnectSpotify();
+  button.addEventListener('pointerenter', warm, { once: true });
+  button.addEventListener('focus', warm, { once: true });
+  embed.addEventListener('pointerenter', warm, { once: true });
+  button.addEventListener('click', (event) => {
+    event.preventDefault();
+    hydrateEmbed(embed);
   });
 }
 
-function armEmbeds() {
-  if (embedsArmed) return;
-  embedsArmed = true;
-  hydrateEmbeds(document.querySelector('main:not([hidden])') || document);
-}
-
-function playerNearViewport() {
-  const embed = document.querySelector('main:not([hidden]) .music-embed');
-  if (!embed) return false;
-  const rect = embed.getBoundingClientRect();
-  return rect.bottom >= -80 && rect.top <= (window.innerHeight + 80);
+function bindPlayerFacades(root) {
+  root.querySelectorAll('.music-embed').forEach((embed) => {
+    ensureFacadeButton(embed);
+    bindPlayerFacade(embed);
+  });
 }
 
 function afterFirstPaint(callback) {
@@ -116,34 +161,6 @@ function afterFirstPaint(callback) {
     return;
   }
   setTimeout(run, 400);
-}
-
-function scheduleEmbedHydration() {
-  const onInteract = () => armEmbeds();
-  window.addEventListener('pointerdown', onInteract, { once: true, passive: true });
-  window.addEventListener('keydown', onInteract, { once: true });
-  window.addEventListener('scroll', () => {
-    if (window.scrollY < 8 && window.scrollX < 8) return;
-    if (playerNearViewport()) armEmbeds();
-  }, { passive: true });
-
-  const startIdleHydration = () => {
-    afterFirstPaint(() => {
-      if (embedsArmed) return;
-      const hydrateWhenIdle = () => {
-        if (embedsArmed) return;
-        armEmbeds();
-      };
-      if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(hydrateWhenIdle, { timeout: EMBED_IDLE_TIMEOUT_MS });
-      } else {
-        window.setTimeout(hydrateWhenIdle, EMBED_IDLE_TIMEOUT_MS);
-      }
-    });
-  };
-
-  if (document.readyState === 'complete') startIdleHydration();
-  else window.addEventListener('load', startIdleHydration, { once: true });
 }
 
 function enableDecorativeFx() {
@@ -186,6 +203,7 @@ async function ensureView(path) {
   const main = document.importNode(sourceMain, true);
   main.querySelectorAll('noscript').forEach((node) => node.remove());
   parkEmbeds(main);
+  bindPlayerFacades(main);
   main.hidden = true;
   const footer = document.querySelector('.footer');
   if (footer) footer.before(main);
@@ -211,12 +229,10 @@ function showView(path, { push }) {
   document.title = view.title;
   setActiveTab(path);
   window.scrollTo(0, 0);
-  hydrateEmbeds(view.main);
   if (push) history.pushState({ path }, '', fetchPath(path));
 }
 
 async function navigateTo(path, { push }) {
-  armEmbeds();
   await ensureView(path);
   showView(path, { push });
 }
@@ -255,9 +271,9 @@ window.addEventListener('popstate', () => {
 });
 
 parkEmbeds(document);
+bindPlayerFacades(document);
 rememberCurrentView();
 scheduleDecorativeFx();
-scheduleEmbedHydration();
 
 function startDeferredBoot() {
   const warm = () => { warmViews(); };
