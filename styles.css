@@ -159,7 +159,7 @@ html.fx-ready .star {
   pointer-events: none;
   z-index: 40;
   opacity: 0.035;
-  background-image: url("assets/grain.webp?v=20261220k");
+  background-image: url("assets/grain.webp?v=20261220l");
   background-repeat: repeat;
   background-size: 128px 128px;
   contain: strict;
@@ -392,29 +392,38 @@ html.fx-ready .avatar-ring {
   line-height: 0;
   min-height: 352px;
 }
-.music-embed:has(iframe:not([src]))::before {
-  content: "Vibration, Vol. 1";
+.player-facade-wrap,
+.player-facade {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--muted);
-  font-family: var(--display);
-  font-size: 1.05rem;
-  letter-spacing: -0.02em;
+  width: 100%;
+  height: 100%;
+}
+.player-facade {
+  display: block;
+  object-fit: cover;
+  object-position: top center;
   pointer-events: none;
 }
 .music-embed iframe {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 352px;
   border: 0;
-  background: var(--player);
+  background: transparent;
   color-scheme: dark;
+  opacity: 0;
+  transition: opacity 160ms ease;
 }
 .music-embed iframe:not([src]) {
   pointer-events: none;
+}
+.music-embed.is-ready iframe,
+.music-embed iframe.is-ready {
+  opacity: 1;
+  background: var(--player);
 }
 .platform-links {
   display: flex;
@@ -508,6 +517,9 @@ html.fx-ready .avatar-ring {
 }
 .page-music .page-title { margin-bottom: 0.7rem; }
 .page-music .release-card { margin-top: 0; }
+.page-music .music-embed {
+  min-height: clamp(300px, calc(100dvh - 248px), 560px);
+}
 .page-music .music-embed iframe {
   height: clamp(300px, calc(100dvh - 248px), 560px);
 }
@@ -755,6 +767,9 @@ html.fx-ready .avatar-ring {
     padding-bottom: 0.9rem;
   }
   .page-music .page-title { margin-bottom: 0.55rem; }
+  .page-music .music-embed {
+    min-height: clamp(280px, calc(100dvh - 228px), 520px);
+  }
   .page-music .music-embed iframe {
     height: clamp(280px, calc(100dvh - 228px), 520px);
   }

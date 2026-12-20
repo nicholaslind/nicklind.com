@@ -4,11 +4,11 @@ const PAGE_PATHS = ['/', '/projects.html', '/music.html', '/about.html'];
 const pageCache = new Map();
 const viewCache = new Map();
 const SPOTIFY_EMBED = 'open.spotify.com/embed/';
-const EMBED_SETTLE_MS = 2500;
 const FX_SETTLE_MS = 1500;
+const EMBED_IDLE_TIMEOUT_MS = 280;
+const EMBED_MIN_DELAY_MS = 2200;
 
 let embedsArmed = false;
-let embedTimer = 0;
 
 function normalizePath(href) {
   try {
@@ -36,7 +36,29 @@ function parkEmbeds(root) {
     if (!src.includes(SPOTIFY_EMBED)) return;
     if (!frame.getAttribute('data-src')) frame.setAttribute('data-src', src);
     if (frame.getAttribute('src')) frame.removeAttribute('src');
+    frame.classList.remove('is-ready');
+    frame.closest('.music-embed')?.classList.remove('is-ready');
+    delete frame.dataset.embedReady;
   });
+}
+
+function revealEmbed(frame) {
+  const embed = frame.closest('.music-embed');
+  const show = () => {
+    frame.classList.add('is-ready');
+    embed?.classList.add('is-ready');
+  };
+  if (frame.dataset.embedReady === '1') {
+    show();
+    return;
+  }
+  const onLoad = () => {
+    frame.dataset.embedReady = '1';
+    requestAnimationFrame(() => {
+      requestAnimationFrame(show);
+    });
+  };
+  frame.addEventListener('load', onLoad, { once: true });
 }
 
 function hydrateEmbeds(root) {
@@ -44,17 +66,19 @@ function hydrateEmbeds(root) {
   root.querySelectorAll('iframe[data-src]').forEach((frame) => {
     if (frame.closest('main[hidden]')) return;
     const next = frame.getAttribute('data-src');
-    if (next && frame.getAttribute('src') !== next) frame.setAttribute('src', next);
+    if (!next) return;
+    if (frame.getAttribute('src') === next) {
+      if (frame.dataset.embedReady === '1') revealEmbed(frame);
+      return;
+    }
+    revealEmbed(frame);
+    frame.setAttribute('src', next);
   });
 }
 
 function armEmbeds() {
   if (embedsArmed) return;
   embedsArmed = true;
-  if (embedTimer) {
-    clearTimeout(embedTimer);
-    embedTimer = 0;
-  }
   hydrateEmbeds(document.querySelector('main:not([hidden])') || document);
 }
 
@@ -65,10 +89,37 @@ function playerNearViewport() {
   return rect.bottom >= -80 && rect.top <= (window.innerHeight + 80);
 }
 
-function scheduleEmbedHydration() {
-  if (embedsArmed) return;
-  embedTimer = window.setTimeout(armEmbeds, EMBED_SETTLE_MS);
+function afterFirstPaint(callback) {
+  let started = false;
+  const run = () => {
+    if (started) return;
+    started = true;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(callback);
+    });
+  };
+  const painted = () => performance.getEntriesByType('paint').some((entry) => (
+    entry.name === 'first-paint' || entry.name === 'first-contentful-paint'
+  ));
+  if (painted()) {
+    run();
+    return;
+  }
+  try {
+    const observer = new PerformanceObserver(() => {
+      if (!painted()) return;
+      observer.disconnect();
+      run();
+    });
+    observer.observe({ type: 'paint', buffered: true });
+  } catch {
+    run();
+    return;
+  }
+  setTimeout(run, 400);
+}
 
+function scheduleEmbedHydration() {
   const onInteract = () => armEmbeds();
   window.addEventListener('pointerdown', onInteract, { once: true, passive: true });
   window.addEventListener('keydown', onInteract, { once: true });
@@ -76,6 +127,24 @@ function scheduleEmbedHydration() {
     if (window.scrollY < 8 && window.scrollX < 8) return;
     if (playerNearViewport()) armEmbeds();
   }, { passive: true });
+
+  const startIdleHydration = () => {
+    afterFirstPaint(() => {
+      if (embedsArmed) return;
+      const wait = Math.max(0, EMBED_MIN_DELAY_MS - performance.now());
+      window.setTimeout(() => {
+        if (embedsArmed) return;
+        if ('requestIdleCallback' in window) {
+          requestIdleCallback(() => armEmbeds(), { timeout: EMBED_IDLE_TIMEOUT_MS });
+        } else {
+          armEmbeds();
+        }
+      }, wait);
+    });
+  };
+
+  if (document.readyState === 'complete') startIdleHydration();
+  else window.addEventListener('load', startIdleHydration, { once: true });
 }
 
 function enableDecorativeFx() {
@@ -193,13 +262,14 @@ scheduleEmbedHydration();
 
 function startDeferredBoot() {
   const warm = () => { warmViews(); };
-  window.setTimeout(() => {
+  const kick = () => {
     if ('requestIdleCallback' in window) {
-      requestIdleCallback(warm, { timeout: 1500 });
+      requestIdleCallback(warm, { timeout: 1200 });
     } else {
-      warm();
+      setTimeout(warm, 200);
     }
-  }, EMBED_SETTLE_MS);
+  };
+  afterFirstPaint(kick);
 }
 
 if (document.readyState === 'complete') {
