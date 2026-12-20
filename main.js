@@ -76,7 +76,7 @@ function stagePlayerLoad(embed) {
     requestAnimationFrame(() => {
       frame.title = embed.getAttribute('data-embed-title') || 'Vibration, Vol. 1 on Spotify';
       frame.width = '100%';
-      frame.height = embed.getAttribute('data-embed-height') || '352';
+      frame.height = embed.getAttribute('data-embed-height') || '356';
       frame.frameBorder = '0';
       frame.setAttribute('allowfullscreen', '');
       frame.setAttribute('allow', SPOTIFY_ALLOW);

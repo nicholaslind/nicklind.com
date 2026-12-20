@@ -390,8 +390,10 @@ html.fx-ready .avatar-ring {
   background: var(--player);
   color-scheme: dark;
   line-height: 0;
-  height: 354px;
-  min-height: 354px;
+  /* 356px keeps the inner iframe at/above Spotify's 352px full-player
+     threshold after 1.5px borders and iOS subpixel rounding. */
+  height: 356px;
+  min-height: 356px;
   contain: layout style;
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
