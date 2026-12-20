@@ -13,6 +13,7 @@ if (!reduceMotion) {
 const PAGE_PATHS = ['/', '/projects.html', '/music.html', '/about.html'];
 const pageCache = new Map();
 const viewCache = new Map();
+const SPOTIFY_EMBED = 'open.spotify.com/embed/';
 
 function normalizePath(href) {
   try {
@@ -32,6 +33,60 @@ function fetchPath(path) {
 
 function currentPath() {
   return normalizePath(window.location.pathname) || '/';
+}
+
+function parkEmbeds(root) {
+  root.querySelectorAll('iframe').forEach((frame) => {
+    const src = frame.getAttribute('src') || frame.getAttribute('data-src') || '';
+    if (!src.includes(SPOTIFY_EMBED)) return;
+    if (!frame.getAttribute('data-src')) frame.setAttribute('data-src', src);
+    if (frame.getAttribute('src')) frame.removeAttribute('src');
+  });
+}
+
+function hydrateEmbeds(root) {
+  if (!root) return;
+  root.querySelectorAll('iframe[data-src]').forEach((frame) => {
+    if (frame.closest('main[hidden]')) return;
+    const next = frame.getAttribute('data-src');
+    if (next && frame.getAttribute('src') !== next) frame.setAttribute('src', next);
+  });
+}
+
+function afterFirstPaint(callback) {
+  let started = false;
+  const run = () => {
+    if (started) return;
+    started = true;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if ('requestIdleCallback' in window) {
+          requestIdleCallback(() => callback(), { timeout: 700 });
+        } else {
+          setTimeout(callback, 0);
+        }
+      });
+    });
+  };
+  const painted = () => performance.getEntriesByType('paint').some((entry) => (
+    entry.name === 'first-paint' || entry.name === 'first-contentful-paint'
+  ));
+  if (painted()) {
+    run();
+    return;
+  }
+  try {
+    const observer = new PerformanceObserver(() => {
+      if (!painted()) return;
+      observer.disconnect();
+      run();
+    });
+    observer.observe({ type: 'paint', buffered: true });
+  } catch {
+    run();
+    return;
+  }
+  setTimeout(run, 1000);
 }
 
 async function loadPage(path) {
@@ -63,6 +118,8 @@ async function ensureView(path) {
   const sourceMain = doc.querySelector('main');
   if (!sourceMain) throw new Error(`Missing main for ${path}`);
   const main = document.importNode(sourceMain, true);
+  main.querySelectorAll('noscript').forEach((node) => node.remove());
+  parkEmbeds(main);
   main.hidden = true;
   const footer = document.querySelector('.footer');
   if (footer) footer.before(main);
@@ -88,6 +145,7 @@ function showView(path, { push }) {
   document.title = view.title;
   setActiveTab(path);
   window.scrollTo(0, 0);
+  hydrateEmbeds(view.main);
   if (push) history.pushState({ path }, '', fetchPath(path));
 }
 
@@ -129,10 +187,22 @@ window.addEventListener('popstate', () => {
   });
 });
 
+parkEmbeds(document);
 rememberCurrentView();
 
-if ('requestIdleCallback' in window) {
-  requestIdleCallback(() => { warmViews(); }, { timeout: 1200 });
+function startDeferredBoot() {
+  afterFirstPaint(() => {
+    hydrateEmbeds(document.querySelector('main:not([hidden])') || document);
+    if ('requestIdleCallback' in window) {
+      requestIdleCallback(() => { warmViews(); }, { timeout: 1800 });
+    } else {
+      setTimeout(() => { warmViews(); }, 200);
+    }
+  });
+}
+
+if (document.readyState === 'complete') {
+  startDeferredBoot();
 } else {
-  setTimeout(() => { warmViews(); }, 0);
+  window.addEventListener('load', startDeferredBoot, { once: true });
 }
