@@ -1,19 +1,14 @@
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-if (!reduceMotion) {
-  document.addEventListener('mousemove', (e) => {
-    const x = (e.clientX / window.innerWidth - 0.5) * 20;
-    const y = (e.clientY / window.innerHeight - 0.5) * 20;
-    document.querySelectorAll('.orbit span').forEach((s, i) => {
-      s.style.transform = `translate(${x * (i + 1) * 0.3}px, ${y * (i + 1) * 0.3}px)`;
-    });
-  });
-}
-
 const PAGE_PATHS = ['/', '/projects.html', '/music.html', '/about.html'];
 const pageCache = new Map();
 const viewCache = new Map();
 const SPOTIFY_EMBED = 'open.spotify.com/embed/';
+const EMBED_SETTLE_MS = 2500;
+const FX_SETTLE_MS = 1500;
+
+let embedsArmed = false;
+let embedTimer = 0;
 
 function normalizePath(href) {
   try {
@@ -45,7 +40,7 @@ function parkEmbeds(root) {
 }
 
 function hydrateEmbeds(root) {
-  if (!root) return;
+  if (!root || !embedsArmed) return;
   root.querySelectorAll('iframe[data-src]').forEach((frame) => {
     if (frame.closest('main[hidden]')) return;
     const next = frame.getAttribute('data-src');
@@ -53,40 +48,43 @@ function hydrateEmbeds(root) {
   });
 }
 
-function afterFirstPaint(callback) {
-  let started = false;
-  const run = () => {
-    if (started) return;
-    started = true;
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        if ('requestIdleCallback' in window) {
-          requestIdleCallback(() => callback(), { timeout: 700 });
-        } else {
-          setTimeout(callback, 0);
-        }
-      });
-    });
-  };
-  const painted = () => performance.getEntriesByType('paint').some((entry) => (
-    entry.name === 'first-paint' || entry.name === 'first-contentful-paint'
-  ));
-  if (painted()) {
-    run();
-    return;
+function armEmbeds() {
+  if (embedsArmed) return;
+  embedsArmed = true;
+  if (embedTimer) {
+    clearTimeout(embedTimer);
+    embedTimer = 0;
   }
-  try {
-    const observer = new PerformanceObserver(() => {
-      if (!painted()) return;
-      observer.disconnect();
-      run();
-    });
-    observer.observe({ type: 'paint', buffered: true });
-  } catch {
-    run();
-    return;
-  }
-  setTimeout(run, 1000);
+  hydrateEmbeds(document.querySelector('main:not([hidden])') || document);
+}
+
+function playerNearViewport() {
+  const embed = document.querySelector('main:not([hidden]) .music-embed');
+  if (!embed) return false;
+  const rect = embed.getBoundingClientRect();
+  return rect.bottom >= -80 && rect.top <= (window.innerHeight + 80);
+}
+
+function scheduleEmbedHydration() {
+  if (embedsArmed) return;
+  embedTimer = window.setTimeout(armEmbeds, EMBED_SETTLE_MS);
+
+  const onInteract = () => armEmbeds();
+  window.addEventListener('pointerdown', onInteract, { once: true, passive: true });
+  window.addEventListener('keydown', onInteract, { once: true });
+  window.addEventListener('scroll', () => {
+    if (window.scrollY < 8 && window.scrollX < 8) return;
+    if (playerNearViewport()) armEmbeds();
+  }, { passive: true });
+}
+
+function enableDecorativeFx() {
+  document.documentElement.classList.add('fx-ready');
+}
+
+function scheduleDecorativeFx() {
+  if (reduceMotion) return;
+  window.setTimeout(enableDecorativeFx, FX_SETTLE_MS);
 }
 
 async function loadPage(path) {
@@ -150,6 +148,7 @@ function showView(path, { push }) {
 }
 
 async function navigateTo(path, { push }) {
+  armEmbeds();
   await ensureView(path);
   showView(path, { push });
 }
@@ -189,16 +188,18 @@ window.addEventListener('popstate', () => {
 
 parkEmbeds(document);
 rememberCurrentView();
+scheduleDecorativeFx();
+scheduleEmbedHydration();
 
 function startDeferredBoot() {
-  afterFirstPaint(() => {
-    hydrateEmbeds(document.querySelector('main:not([hidden])') || document);
+  const warm = () => { warmViews(); };
+  window.setTimeout(() => {
     if ('requestIdleCallback' in window) {
-      requestIdleCallback(() => { warmViews(); }, { timeout: 1800 });
+      requestIdleCallback(warm, { timeout: 1500 });
     } else {
-      setTimeout(() => { warmViews(); }, 200);
+      warm();
     }
-  });
+  }, EMBED_SETTLE_MS);
 }
 
 if (document.readyState === 'complete') {
