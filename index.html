@@ -12,9 +12,7 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet"></noscript>
-<link rel="preload" as="image" href="assets/spotify-player-preview.webp?v=20261220l" type="image/webp" media="(min-width: 861px)">
-<link rel="preload" as="image" href="assets/spotify-player-preview-mobile.webp?v=20261220l" type="image/webp" media="(max-width: 860px)">
-<link rel="stylesheet" href="styles.css?v=20261220n">
+<link rel="stylesheet" href="styles.css?v=20261220o">
 <title>Nick Lind — nicklind.com</title>
 <meta name="description" content="Nick Lind. Veteran, builder, artist. Music and projects.">
 </head>
@@ -93,13 +91,10 @@
 
     <section class="showcase-card release-card" aria-label="Music player">
       <span class="section-kicker">Music</span>
-      <div class="music-embed player-frame">
-        <picture class="player-facade-wrap">
-          <source media="(max-width: 860px)" srcset="assets/spotify-player-preview-mobile.webp?v=20261220l" type="image/webp">
-          <img class="player-facade" src="assets/spotify-player-preview.webp?v=20261220l" width="960" height="706" alt="" decoding="sync" fetchpriority="high">
-        </picture>
-        <button type="button" class="player-facade-hit" aria-label="Load Spotify player"></button>
-        <iframe data-src="https://open.spotify.com/embed/album/3CWvQTjgFii4Wsv0SKia49?utm_source=generator&theme=0" width="100%" height="352" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Vibration, Vol. 1 on Spotify"></iframe>
+      <div class="music-embed player-frame" data-embed-src="https://open.spotify.com/embed/album/3CWvQTjgFii4Wsv0SKia49?utm_source=generator&theme=0" data-embed-title="Vibration, Vol. 1 on Spotify" data-embed-height="352">
+        <noscript>
+          <iframe src="https://open.spotify.com/embed/album/3CWvQTjgFii4Wsv0SKia49?utm_source=generator&theme=0" width="100%" height="352" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Vibration, Vol. 1 on Spotify"></iframe>
+        </noscript>
       </div>
       <div class="platform-links">
         <a href="https://open.spotify.com/album/3CWvQTjgFii4Wsv0SKia49" target="_blank" rel="noreferrer" title="Spotify">
@@ -128,6 +123,6 @@
     <a href="https://x.com/NickLind90" target="_blank" rel="noreferrer">X</a>
   </div>
 </footer>
-<script src="main.js?v=20261220n"></script>
+<script src="main.js?v=20261220o"></script>
 </body>
 </html>
