@@ -67,7 +67,13 @@ iframe {
   overflow: hidden;
   contain: strict;
 }
-.waves svg {
+.wave-drift {
+  position: absolute;
+  inset: 0;
+  transform: translate3d(0, 0, 0);
+}
+.waves svg,
+.wave-drift svg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -77,19 +83,26 @@ iframe {
   fill: none;
   stroke-linecap: round;
 }
-.wave1 { stroke: rgba(255, 255, 255, 0.08); stroke-width: 1.5; animation: waveDrift 18s linear infinite; }
-.wave2 { stroke: rgba(255, 255, 255, 0.05); stroke-width: 2; animation: waveDrift 24s linear infinite reverse; }
-.wave3 { stroke: rgba(160, 160, 175, 0.07); stroke-width: 1; animation: waveDrift 32s linear infinite; }
-.wave4 { stroke: rgba(255, 255, 255, 0.04); stroke-width: 3; animation: waveDrift 40s linear infinite reverse; }
-.wave5 { stroke: rgba(90, 90, 105, 0.1); stroke-width: 2.5; animation: waveDrift 22s linear infinite; }
-.wave6 { stroke: rgba(255, 255, 255, 0.05); stroke-width: 1.5; animation: waveDrift 28s linear infinite reverse; }
-.wave7 { stroke: rgba(130, 130, 145, 0.07); stroke-width: 2; animation: waveDrift 36s linear infinite; }
+.wave-drift.wave1 .wave-path { stroke: rgba(255, 255, 255, 0.08); stroke-width: 1.5; }
+.wave-drift.wave2 .wave-path { stroke: rgba(255, 255, 255, 0.05); stroke-width: 2; }
+.wave-drift.wave3 .wave-path { stroke: rgba(160, 160, 175, 0.07); stroke-width: 1; }
+.wave-drift.wave4 .wave-path { stroke: rgba(255, 255, 255, 0.04); stroke-width: 3; }
+.wave-drift.wave5 .wave-path { stroke: rgba(90, 90, 105, 0.1); stroke-width: 2.5; }
+.wave-drift.wave6 .wave-path { stroke: rgba(255, 255, 255, 0.05); stroke-width: 1.5; }
+.wave-drift.wave7 .wave-path { stroke: rgba(130, 130, 145, 0.07); stroke-width: 2; }
+html.fx-ready .wave-drift.wave1 { animation: waveDrift 18s linear infinite; }
+html.fx-ready .wave-drift.wave2 { animation: waveDrift 24s linear infinite reverse; }
+html.fx-ready .wave-drift.wave3 { animation: waveDrift 32s linear infinite; }
+html.fx-ready .wave-drift.wave4 { animation: waveDrift 40s linear infinite reverse; }
+html.fx-ready .wave-drift.wave5 { animation: waveDrift 22s linear infinite; }
+html.fx-ready .wave-drift.wave6 { animation: waveDrift 28s linear infinite reverse; }
+html.fx-ready .wave-drift.wave7 { animation: waveDrift 36s linear infinite; }
 @keyframes waveDrift {
-  0% { transform: translateX(0) translateY(0); }
-  25% { transform: translateX(-2%) translateY(1%); }
-  50% { transform: translateX(1%) translateY(-1%); }
-  75% { transform: translateX(-1%) translateY(2%); }
-  100% { transform: translateX(0) translateY(0); }
+  0% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-2%, 1%, 0); }
+  50% { transform: translate3d(1%, -1%, 0); }
+  75% { transform: translate3d(-1%, 2%, 0); }
+  100% { transform: translate3d(0, 0, 0); }
 }
 .wave-glow {
   position: absolute;
@@ -99,6 +112,10 @@ iframe {
   background: radial-gradient(circle, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.012) 50%, transparent 70%);
   top: -20%;
   right: -10%;
+  opacity: 0.75;
+  transform: translate3d(0, 0, 0);
+}
+html.fx-ready .wave-glow {
   animation: glowPulse 10s ease-in-out infinite;
 }
 .wave-glow.two {
@@ -108,11 +125,13 @@ iframe {
   left: -15%;
   width: min(50vw, 720px);
   height: min(50vw, 720px);
+}
+html.fx-ready .wave-glow.two {
   animation-delay: -5s;
 }
 @keyframes glowPulse {
-  0%, 100% { opacity: 0.5; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.08); }
+  0%, 100% { opacity: 0.5; transform: translate3d(0, 0, 0) scale(1); }
+  50% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.08); }
 }
 
 .stars { position: absolute; inset: 0; pointer-events: none; contain: layout paint style; }
@@ -122,14 +141,16 @@ iframe {
   height: 2px;
   background: rgba(255, 255, 255, 0.8);
   border-radius: 50%;
-  box-shadow: 0 0 6px 1px rgba(255, 255, 255, 0.4);
+  opacity: 0.7;
+}
+.star.s2 { width: 3px; height: 3px; background: rgba(255, 255, 255, 0.9); }
+.star.s3 { width: 1px; height: 1px; background: rgba(255, 255, 255, 0.55); }
+html.fx-ready .star {
   animation: twinkle 4s ease-in-out infinite;
 }
-.star.s2 { width: 3px; height: 3px; box-shadow: 0 0 9px 2px rgba(255, 255, 255, 0.5); }
-.star.s3 { width: 1px; height: 1px; box-shadow: 0 0 4px 1px rgba(255, 255, 255, 0.28); }
 @keyframes twinkle {
-  0%, 100% { opacity: 0.25; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.5); }
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
 }
 
 .grain {
@@ -138,7 +159,7 @@ iframe {
   pointer-events: none;
   z-index: 40;
   opacity: 0.035;
-  background-image: url("assets/grain.webp?v=20261220j");
+  background-image: url("assets/grain.webp?v=20261220k");
   background-repeat: repeat;
   background-size: 128px 128px;
   contain: strict;
@@ -156,8 +177,7 @@ main[hidden] { display: none !important; }
   gap: var(--space-4);
   min-height: var(--header-h);
   padding: 0.75rem clamp(0.85rem, 3vw, 1.5rem);
-  background: rgba(11, 10, 9, 0.86);
-  backdrop-filter: blur(16px);
+  background: rgba(11, 10, 9, 0.94);
   border-bottom: 1px solid var(--border);
 }
 .logo {
@@ -238,16 +258,21 @@ main[hidden] { display: none !important; }
 .avatar-ring {
   position: absolute;
   inset: -5px;
+  z-index: 0;
   border-radius: 50%;
   border: 2px solid transparent;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.12)) border-box;
-  -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
+  background:
+    linear-gradient(var(--bg), var(--bg)) padding-box,
+    linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.12)) border-box;
+  transform: translate3d(0, 0, 0);
+}
+html.fx-ready .avatar-ring {
   animation: spin 12s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 .avatar {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   border-radius: 50%;
@@ -358,12 +383,27 @@ main[hidden] { display: none !important; }
   min-width: 0;
 }
 .music-embed {
+  position: relative;
   margin: 0;
   border-radius: 12px;
   overflow: hidden;
   background: var(--player);
   color-scheme: dark;
   line-height: 0;
+  min-height: 352px;
+}
+.music-embed:has(iframe:not([src]))::before {
+  content: "Vibration, Vol. 1";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-family: var(--display);
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+  pointer-events: none;
 }
 .music-embed iframe {
   display: block;
@@ -372,6 +412,9 @@ main[hidden] { display: none !important; }
   border: 0;
   background: var(--player);
   color-scheme: dark;
+}
+.music-embed iframe:not([src]) {
+  pointer-events: none;
 }
 .platform-links {
   display: flex;

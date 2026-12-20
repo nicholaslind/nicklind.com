@@ -9,8 +9,10 @@
 <link rel="icon" href="avatar.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261220j">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet"></noscript>
+<link rel="stylesheet" href="styles.css?v=20261220k">
 <title>Nick Lind — nicklind.com</title>
 <meta name="description" content="Nick Lind. Veteran, builder, artist. Music and projects.">
 </head>
@@ -31,15 +33,13 @@
     <span class="star s2" style="top:88%;left:18%;animation-delay:-2.9s"></span>
     <span class="star" style="top:30%;left:92%;animation-delay:-0.4s"></span>
   </div>
-  <svg viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
-    <path class="wave-path wave1" d="M-100,620 C200,540 420,700 640,640 C860,580 980,720 1200,660 C1380,615 1500,640 1600,630"></path>
-    <path class="wave-path wave2" d="M-100,700 C260,610 480,760 700,700 C920,640 1040,790 1280,720 C1460,672 1540,710 1600,700"></path>
-    <path class="wave-path wave3" d="M-100,540 C180,470 400,600 620,540 C840,480 960,610 1180,550 C1360,505 1480,545 1600,535"></path>
-    <path class="wave-path wave4" d="M-100,800 C300,720 500,860 740,800 C980,740 1100,900 1320,830 C1480,782 1560,820 1600,810"></path>
-    <path class="wave-path wave5" d="M-100,300 C220,230 440,350 660,290 C880,230 1000,360 1220,300 C1400,255 1500,300 1600,290"></path>
-    <path class="wave-path wave6" d="M-100,380 C240,310 460,430 680,370 C900,310 1020,440 1240,380 C1420,335 1520,380 1600,370"></path>
-    <path class="wave-path wave7" d="M-100,200 C260,140 480,260 700,200 C920,140 1040,270 1260,210 C1440,165 1540,210 1600,200"></path>
-  </svg>
+  <div class="wave-drift wave1"><svg viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true"><path class="wave-path" d="M-100,620 C200,540 420,700 640,640 C860,580 980,720 1200,660 C1380,615 1500,640 1600,630"></path></svg></div>
+  <div class="wave-drift wave2"><svg viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true"><path class="wave-path" d="M-100,700 C260,610 480,760 700,700 C920,640 1040,790 1280,720 C1460,672 1540,710 1600,700"></path></svg></div>
+  <div class="wave-drift wave3"><svg viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true"><path class="wave-path" d="M-100,540 C180,470 400,600 620,540 C840,480 960,610 1180,550 C1360,505 1480,545 1600,535"></path></svg></div>
+  <div class="wave-drift wave4"><svg viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true"><path class="wave-path" d="M-100,800 C300,720 500,860 740,800 C980,740 1100,900 1320,830 C1480,782 1560,820 1600,810"></path></svg></div>
+  <div class="wave-drift wave5"><svg viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true"><path class="wave-path" d="M-100,300 C220,230 440,350 660,290 C880,230 1000,360 1220,300 C1400,255 1500,300 1600,290"></path></svg></div>
+  <div class="wave-drift wave6"><svg viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true"><path class="wave-path" d="M-100,380 C240,310 460,430 680,370 C900,310 1020,440 1240,380 C1420,335 1520,380 1600,370"></path></svg></div>
+  <div class="wave-drift wave7"><svg viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true"><path class="wave-path" d="M-100,200 C260,140 480,260 700,200 C920,140 1040,270 1260,210 C1440,165 1540,210 1600,200"></path></svg></div>
 </div>
 
 <header class="topbar">
@@ -63,7 +63,7 @@
   <section class="hero-panel">
     <div class="avatar-wrap">
       <div class="avatar-ring"></div>
-      <img src="avatar.jpg" alt="Nick Lind" class="avatar" width="400" height="400">
+      <img src="avatar.jpg" alt="Nick Lind" class="avatar" width="400" height="400" decoding="async">
     </div>
     <div class="hero-copy">
       <h1>Nick Lind</h1>
@@ -121,6 +121,6 @@
     <a href="https://x.com/NickLind90" target="_blank" rel="noreferrer">X</a>
   </div>
 </footer>
-<script src="main.js?v=20261220j"></script>
+<script src="main.js?v=20261220k"></script>
 </body>
 </html>
