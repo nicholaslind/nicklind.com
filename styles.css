@@ -298,7 +298,7 @@ html.fx-ready .avatar-ring {
 
 .showcase {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) auto minmax(0, 0.95fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   column-gap: 1.35rem;
   row-gap: 0;
   align-items: stretch;
@@ -495,6 +495,25 @@ html.fx-ready .avatar-ring {
   border-radius: 12px;
   background: #07080a;
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+/*
+  Wide desktop: both homepage boxes are 569.6×356.
+  356px keeps the Spotify player above its compact threshold, and
+  569.6px is the 16:10 width that lets the project screenshot fill
+  that same height without cropping or letterboxing.
+*/
+@media (min-width: 1248px) {
+  .featured {
+    max-width: 1248px;
+  }
+  .showcase {
+    grid-template-columns: 569.6px auto 569.6px;
+    justify-content: center;
+  }
+  .featured .project-preview {
+    height: 356px;
+    aspect-ratio: auto;
+  }
 }
 .project-card:hover .project-preview,
 .project-card:focus-visible .project-preview {
