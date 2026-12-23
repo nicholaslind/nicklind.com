@@ -536,12 +536,50 @@ html.fx-ready .avatar-ring {
   font-weight: 500;
 }
 .page-projects { max-width: 1120px; }
+/* Newest first, left to right, then top to bottom. Three cards per row; a fourth wraps under the first. */
 .project-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
-  column-gap: 1.15rem;
-  row-gap: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Same card width as the old divider columns: 1.15rem gap + 1.1rem divider + 1.15rem gap. */
+  column-gap: calc(1.15rem + 1.1rem + 1.15rem);
+  row-gap: 2.4rem;
   align-items: stretch;
+}
+.project-grid .project-card {
+  position: relative;
+}
+@media (min-width: 861px) {
+  .project-grid .project-card:not(:nth-child(3n + 1))::before,
+  .project-grid .project-card:not(:nth-child(3n + 1))::after {
+    position: absolute;
+    left: calc(-0.5 * (1.15rem + 1.1rem + 1.15rem));
+    pointer-events: none;
+  }
+  .project-grid .project-card:not(:nth-child(3n + 1))::before {
+    content: "";
+    top: 0.35rem;
+    bottom: 0.35rem;
+    width: 1px;
+    transform: translateX(-50%);
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgba(232, 168, 124, 0.18) 18%,
+      rgba(232, 168, 124, 0.55) 50%,
+      rgba(232, 168, 124, 0.18) 82%,
+      transparent 100%
+    );
+  }
+  .project-grid .project-card:not(:nth-child(3n + 1))::after {
+    content: "";
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(232, 168, 124, 0.78);
+    box-shadow: 0 0 10px rgba(232, 168, 124, 0.28);
+    transform: translate(-50%, -50%);
+  }
 }
 .project-grid .project-card h2 {
   font-family: var(--display);
@@ -723,6 +761,41 @@ html.fx-ready .avatar-ring {
   .project-grid {
     grid-template-columns: 1fr;
     row-gap: 0;
+  }
+  .project-grid .project-card:not(:first-child) {
+    margin-top: 2.55rem;
+    padding-top: 0.15rem;
+  }
+  .project-grid .project-card:not(:first-child)::before,
+  .project-grid .project-card:not(:first-child)::after {
+    position: absolute;
+    pointer-events: none;
+  }
+  .project-grid .project-card:not(:first-child)::before {
+    content: "";
+    top: -1.45rem;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(232, 168, 124, 0.18) 18%,
+      rgba(232, 168, 124, 0.55) 50%,
+      rgba(232, 168, 124, 0.18) 82%,
+      transparent 100%
+    );
+  }
+  .project-grid .project-card:not(:first-child)::after {
+    content: "";
+    top: -1.45rem;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(232, 168, 124, 0.78);
+    box-shadow: 0 0 10px rgba(232, 168, 124, 0.28);
+    transform: translate(-50%, -50%);
   }
   .showcase-divider {
     flex-direction: row;
