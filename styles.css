@@ -535,6 +535,12 @@ html.fx-ready .avatar-ring {
   font-size: 0.88rem;
   font-weight: 500;
 }
+.featured .project-card .project-cta {
+  display: inline;
+  margin: 0 0 0 0.4rem;
+  padding: 0;
+  white-space: nowrap;
+}
 .page-projects { max-width: 1120px; }
 /* Newest first, left to right, then top to bottom. Three cards per row; a fourth wraps under the first. */
 .project-grid {
