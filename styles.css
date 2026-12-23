@@ -768,6 +768,14 @@ html.fx-ready .avatar-ring {
     grid-template-columns: 1fr;
     row-gap: 0;
   }
+  .project-grid .project-card {
+    /* Percentage min-height plus the stacked card margin was stretching
+       later cards, and margin-top:auto then dropped the link onto the separator. */
+    min-height: 0;
+  }
+  .project-grid .project-card .project-cta {
+    margin-top: 0;
+  }
   .project-grid .project-card:not(:first-child) {
     margin-top: 2.55rem;
     padding-top: 0.15rem;
